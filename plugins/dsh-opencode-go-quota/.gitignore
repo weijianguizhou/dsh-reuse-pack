@@ -1,0 +1,26 @@
+node_modules/
+.npm-cache/
+dist/
+*.log
+.DS_Store
+
+# Secrets — NEVER commit
+.local.opencode-go.json
+.env.local
+*.local.json
+_secrets/
+
+# Local scratch / probe artifacts
+_ocusage_probe/
+_edge_extract/
+scripts/_tmp/
+
+# CA bundle scratch (used only by offline probe helpers)
+scripts/_steamtools-ca.pem
+scripts/_git-ca-bundle.crt
+*.crt
+*.pem
+
+# NOTE: lib/ IS committed on purpose. DSH serves the PREBUILT client bundle
+# from lib/client.js (the ./client export) and does not build sources for you,
+# so the artifact must ship. Rebuild it with `npm run build`.

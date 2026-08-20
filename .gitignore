@@ -1,0 +1,17 @@
+# Sensitive / local-only files (never commit)
+.local.*
+*.local.json
+credentials.yaml
+.credentials.yaml
+auth.json
+*.secret
+.env
+
+# Node build artifacts
+node_modules/
+dist/
+*.map
+.npm-cache-*/
+_scratch/
+_tmp/
+*.log

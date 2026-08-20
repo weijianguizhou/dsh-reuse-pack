@@ -1,0 +1,39 @@
+{
+  "name": "dsh-matlab",
+  "version": "0.1.0",
+  "private": true,
+  "description": "DeepSeek Harness plugin: matlab.run tool — run MATLAB code via matlab -batch and return output plus saved figures.",
+  "type": "module",
+  "main": "src/host/index.js",
+  "files": [
+    "src",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "exports": {
+    ".": "./src/host/index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "check": "node --check src/host/index.js"
+  },
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "plugin",
+    "matlab",
+    "tool",
+    "math-modeling"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.17.0"
+  }
+}

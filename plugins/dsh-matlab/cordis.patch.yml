@@ -1,0 +1,8 @@
+# dsh-matlab — configuration layer.
+#
+# Host tool plugin: registers the `matlab.run` tool (runs MATLAB code via
+# `matlab -batch` and returns output + saved figures). No client bundle; the
+# plugin row activates the host-side tool registration.
+- insert:
+    - id: matlab
+      name: dsh-matlab

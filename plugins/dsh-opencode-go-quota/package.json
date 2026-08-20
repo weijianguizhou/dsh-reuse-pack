@@ -1,0 +1,64 @@
+{
+  "name": "dsh-opencode-go-quota",
+  "version": "0.1.0",
+  "description": "DeepSeek Harness (DSH) plugin bundle showing your OpenCode Go remaining quota (5h / weekly / monthly) as a HUD beside the conversation and in the plugin settings.",
+  "type": "module",
+  "main": "src/host/index.js",
+  "exports": {
+    ".": "./src/host/index.js",
+    "./client": "./lib/client.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "lib",
+    "cordis.patch.yml",
+    "docs",
+    "scripts",
+    "test",
+    "verify.js",
+    "verify-host.js",
+    "README.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web"
+    }
+  },
+  "scripts": {
+    "build": "node scripts/build-client.mjs",
+    "prepack": "npm run build",
+    "verify": "node verify.js",
+    "check": "node --check src/host/scraper.js && node --check src/host/index.js && node --check src/client/index.js && node scripts/build-client.mjs && node verify.js && node verify-host.js",
+    "test": "node verify.js && node verify-host.js"
+  },
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "plugin",
+    "bundle",
+    "opencode",
+    "opencode-go",
+    "quota",
+    "usage",
+    "credits"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.17.0"
+  },
+  "dependencies": {
+    "@deepseek-ai/schemastery": "^3.18.1"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": ">=4.0.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.21.5"
+  }
+}

@@ -1,0 +1,11 @@
+# dsh-model-provider-badge — configuration layer.
+#
+# A pure-UI bundle: it shadows the official model-selector seat
+# (conversation.input.model) via a lower slot priority to render a model
+# picker that carries a colored brand badge per provider.
+#
+# No credentials or behavior config is required. Users re-insert/wire the
+# same package-kind row as usual; this patch inserts the plugin row.
+- insert:
+    - id: model-provider-badge
+      name: dsh-model-provider-badge

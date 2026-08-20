@@ -1,0 +1,35 @@
+{
+  "name": "dsh-profile-desktop",
+  "private": true,
+  "dependencies": {
+    "@a9i5k4/dsh-auto-memory": "^0.1.26",
+    "@deepseek-ai/dsh-tool-fs-search": "0.1.0-rc.6",
+    "@huiliyi37/dsh-office": "^0.2.1",
+    "@linxin666/dsh-web-ui-all": "^0.2.3",
+    "@pinkbanana/dsh-balance": "^0.4.1",
+    "dsh-doctor": "^0.4.3",
+    "dsh-lsp-actions": "^0.3.0",
+    "dsh-usage-stats": "git+https://github.com/Ychris12138/dsh-usage-stats.git",
+    "dsh-vision-router": "^1.4.5"
+  },
+  "dsh": {
+    "profile": {
+      "bundles": [
+        "@deepseek-ai/dsh-base",
+        "@deepseek-ai/dsh-web-app",
+        "@linxin666/dsh-web-ui-all",
+        "dsh-vision-router",
+        "@pinkbanana/dsh-balance",
+        "@a9i5k4/dsh-auto-memory",
+        "@huiliyi37/dsh-office",
+        "dsh-lsp-actions",
+        "dsh-doctor",
+        "dsh-usage-stats",
+        "dsh-opencode-go-quota",
+        "dsh-model-provider-badge",
+        "dsh-task-notify",
+        "dsh-matlab"
+      ]
+    }
+  }
+}

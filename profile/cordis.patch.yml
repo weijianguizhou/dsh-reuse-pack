@@ -1,0 +1,33 @@
+# Your patch layer for this dsh profile, applied after every bundle layer:
+# a top-level YAML array of loader patch entries (id-targeted config
+# overrides, disables, and insert lists; `!!js` expressions allowed).
+
+# --- aionui panel conflict fix: overlaps the native details panel on desktop ---
+- id: web-ui-dsh-aionui-panel
+  disabled: true
+# --- end aionui panel conflict fix ---
+
+# --- dsh-lsp-actions: Python language server ---
+# NOTE: adjust `command` to your machine's pylsp path (e.g. D:\ANACONDA\Scripts\pylsp.exe)
+- id: lsp-actions
+  config:
+    servers:
+      py:
+        command: D:\ANACONDA\Scripts\pylsp.exe
+        args: []
+        extensionToLanguage:
+          ".py": python
+        formattingOptions:
+          tabSize: 4
+          insertSpaces: true
+# --- end dsh-lsp-actions ---
+
+# --- dsh-opencode-go-quota: OpenCode Go 剩余额度 ---
+# NOTE: fill in your own workspaceId and authCookie (Settings -> opencode-go-quota),
+# or remove this block to skip the quota badge.
+- id: opencode-go-quota
+  config:
+    workspaceId: 'YOUR_WORKSPACE_ID'
+    authCookie: 'YOUR_AUTH_COOKIE'
+    timeoutMs: 10000
+    refreshMinutes: 5

@@ -1,0 +1,15 @@
+# dsh-opencode-go-quota bundle — configuration layer.
+#
+# Add OpenCode Go quota monitoring to a profile. When the profile lists this
+# bundle, this patch inserts the plugin row(s) below.
+#
+# Users can override the default row (workspaceId / authCookie) from their own
+# profile cordis.patch.yml by re-inserting a row with the same `id`.
+- insert:
+    - id: opencode-go-quota
+      name: dsh-opencode-go-quota
+      config:
+        workspaceId: ''
+        authCookie: ''
+        timeoutMs: 10000
+        refreshMinutes: 5

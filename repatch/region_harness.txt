@@ -1,0 +1,270 @@
+//#region src/harness-updates.ts
+/** Poll the DeepSeek Harness git checkout for updates and support one-click updates. */
+const HARNESS_DEFAULT_DIR = join("D:", "Program Files", "DSH", "deepseek-harness");
+const HARNESS_GIT_MAX_BUFFER = 4 * 1024 * 1024;
+/** Run one git command in a directory and resolve trimmed output on success. */
+function runGitCommand(dir, args, timeoutMs = 60000) {
+	return new Promise((resolve, reject) => {
+		const child = spawn("git", args, {
+			cwd: dir,
+			windowsHide: true,
+			stdio: ["ignore", "pipe", "pipe"],
+			shell: false
+		});
+		let stdout = "";
+		let stderr = "";
+		const timer = setTimeout(() => {
+			child.kill();
+			reject(new Error(`git ${args[0]} timed out after ${timeoutMs}ms`));
+		}, timeoutMs);
+		child.stdout.on("data", (chunk) => {
+			stdout += chunk.toString("utf8");
+			if (stdout.length > HARNESS_GIT_MAX_BUFFER) {
+				child.kill();
+				reject(new Error("git stdout exceeds buffer limit"));
+			}
+		});
+		child.stderr.on("data", (chunk) => {
+			stderr += chunk.toString("utf8");
+		});
+		child.on("error", (cause) => {
+			clearTimeout(timer);
+			reject(cause);
+		});
+		child.on("close", (code, signal) => {
+			clearTimeout(timer);
+			if (code !== 0) {
+				reject(new Error(stderr.trim() || `git ${args.join(" ")} exited with code ${code} (${signal ?? "no signal"})`));
+				return;
+			}
+			resolve({ stdout: stdout.trim(), stderr: stderr.trim() });
+		});
+	});
+}
+/** Resolve the Harness checkout directory from environment or the default location. */
+function resolveHarnessDir() {
+	if (process.env.DSH_HARNESS_DIR && existsSync(join(process.env.DSH_HARNESS_DIR, ".git"))) return process.env.DSH_HARNESS_DIR;
+	return existsSync(join(HARNESS_DEFAULT_DIR, ".git")) ? HARNESS_DEFAULT_DIR : void 0;
+}
+/** Read the package version from a Harness checkout. */
+function readHarnessVersion(dir) {
+	try {
+		const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
+		return typeof pkg.version === "string" ? pkg.version : void 0;
+	} catch {
+		return void 0;
+	}
+}
+/** List configured remotes (never empty if the checkout is a git repo). */
+async function listHarnessRemotes(dir) {
+	try {
+		const stdout = (await runGitCommand(dir, ["remote"], 15000)).stdout;
+		return stdout.split(/\s+/).filter(Boolean);
+	} catch {
+		return [];
+	}
+}
+/** Fetch and compare the Harness checkout against all remotes; report the most-up-to-date one. */
+async function checkForHarnessUpdate() {
+	const dir = resolveHarnessDir();
+	if (dir === void 0) return { status: "unavailable", dir: void 0 };
+	const state = { status: "ok", dir, version: readHarnessVersion(dir), branch: void 0, ahead: 0, behind: 0, localHead: void 0, remoteHead: void 0, remote: void 0, error: void 0 };
+	try {
+		const branch = (await runGitCommand(dir, ["rev-parse", "--abbrev-ref", "HEAD"])).stdout;
+		state.branch = branch;
+		state.localHead = (await runGitCommand(dir, ["rev-parse", "HEAD"])).stdout;
+		const remotes = await listHarnessRemotes(dir);
+		const candidates = [];
+		for (const remote of remotes) {
+			try {
+				await runGitCommand(dir, ["fetch", remote, "--quiet"], 90000);
+				const remoteHead = (await runGitCommand(dir, ["rev-parse", `${remote}/${branch}`])).stdout;
+				const behind = Number((await runGitCommand(dir, ["rev-list", "--count", `HEAD..${remote}/${branch}`])).stdout) || 0;
+				const ahead = Number((await runGitCommand(dir, ["rev-list", "--count", `${remote}/${branch}..HEAD`])).stdout) || 0;
+				candidates.push({ remote, remoteHead, behind, ahead });
+			} catch {
+				// tolerate per-remote failures (offline mirror, missing branch, network)
+			}
+		}
+		const best = candidates.reduce((acc, candidate) => candidate.behind > (acc?.behind ?? -1) ? candidate : acc, null);
+		if (best !== null) {
+			state.remote = best.remote;
+			state.remoteHead = best.remoteHead;
+			state.behind = best.behind;
+			state.ahead = best.ahead;
+		}
+		return state;
+	} catch (cause) {
+		state.status = "error";
+		state.error = cause instanceof Error ? cause.message : String(cause);
+		return state;
+	}
+}
+/** Fast-forward the Harness checkout to the most up-to-date remote branch. */
+async function updateHarnessToLatest() {
+	const dir = resolveHarnessDir();
+	if (dir === void 0) return { status: "unavailable", dir: void 0 };
+	try {
+		const branch = (await runGitCommand(dir, ["rev-parse", "--abbrev-ref", "HEAD"])).stdout;
+		const remotes = await listHarnessRemotes(dir);
+		let bestRemote;
+		let bestBehind = -1;
+		for (const remote of remotes) {
+			try {
+				await runGitCommand(dir, ["fetch", remote, "--quiet"], 90000);
+				const behind = Number((await runGitCommand(dir, ["rev-list", "--count", `HEAD..${remote}/${branch}`])).stdout) || 0;
+				if (behind > bestBehind) {
+					bestBehind = behind;
+					bestRemote = remote;
+				}
+			} catch {
+				// skip unreachable remotes
+			}
+		}
+		if (bestRemote === void 0) return { status: "error", dir, error: "没有可用的 remote" };
+		await runGitCommand(dir, ["pull", "--ff-only", bestRemote, branch], 180000);
+		return { status: "ok", dir, branch, remote: bestRemote };
+	} catch (cause) {
+		return { status: "error", dir, error: cause instanceof Error ? cause.message : String(cause) };
+	}
+}
+/** Start the Harness update poller and its tray entry. */
+let harnessMonitorRegistration;
+function startHarnessUpdateMonitor(runtime) {
+	if (harnessMonitorRegistration !== void 0) return;
+	const adapter = runtime.updates;
+	const state = { checking: false, result: void 0, updating: false };
+	let registration;
+	const refreshTray = () => {
+		registration?.refresh?.();
+	};
+	const label = () => {
+		if (state.updating) return "正在更新 DeepSeek Harness…";
+		if (state.checking) return "正在检查 Harness 更新…";
+		const result = state.result;
+		if (result === void 0 || result.status === "unavailable") return "DeepSeek Harness 更新检查";
+		if (result.status === "error") return `Harness 检查失败：${result.error?.slice(0, 40) ?? "未知错误"}`;
+		if (result.behind > 0) return `DeepSeek Harness 可更新（落后 ${result.behind} 个提交）`;
+		return `DeepSeek Harness 已是最新（v${result.version ?? "?"}）`;
+	};
+	const manualCheck = async () => {
+		if (state.checking || state.updating) return;
+		state.checking = true;
+		refreshTray();
+		try {
+			state.result = await checkForHarnessUpdate();
+			if (state.result.status === "ok" && state.result.behind > 0) {
+				adapter.notify?.({
+					title: "DeepSeek Harness 有更新",
+					body: `落后 ${state.result.behind} 个提交（${state.result.branch}）。可通过托盘菜单更新。`
+				});
+			}
+		} finally {
+			state.checking = false;
+			refreshTray();
+		}
+	};
+	const performUpdate = async () => {
+		if (state.updating) return;
+		if (state.result === void 0 || state.result.status !== "ok") {
+			await manualCheck();
+		}
+		const result = state.result;
+		if (result === void 0 || result.status !== "ok" || result.dir === void 0) {
+			await dialog.showMessageBox({
+				type: "warning",
+				title: "无法更新 Harness",
+				message: "未找到 DeepSeek Harness 源码仓库。",
+				detail: "请确认 D:\\Program Files\\DSH\\deepseek-harness 存在且是 git 仓库。",
+				buttons: ["OK"],
+				defaultId: 0,
+				noLink: true
+			});
+			return;
+		}
+		if (result.behind <= 0) {
+			await dialog.showMessageBox({
+				type: "info",
+				title: "DeepSeek Harness 已是最新",
+				message: `当前版本 v${result.version ?? "?"}（${result.branch}）无需更新。`,
+				buttons: ["OK"],
+				defaultId: 0,
+				noLink: true
+			});
+			return;
+		}
+		const response = await dialog.showMessageBox({
+			type: "question",
+			title: "更新 DeepSeek Harness",
+			message: `将拉取 ${result.behind} 个提交（${result.branch}）。`,
+			detail: `目标目录：${result.dir}\n更新完成后建议重启 DSH Desktop。`,
+			buttons: ["立即更新", "取消"],
+			defaultId: 1,
+			cancelId: 1,
+			noLink: true
+		});
+		if (response.response !== 0) return;
+		state.updating = true;
+		refreshTray();
+		try {
+			const updateResult = await updateHarnessToLatest();
+			if (updateResult.status === "ok") {
+				adapter.notify?.({
+					title: "DeepSeek Harness 更新完成",
+					body: `已更新到 ${updateResult.branch} 最新。建议重启 DSH Desktop 生效。`
+				});
+			} else {
+				await dialog.showMessageBox({
+					type: "error",
+					title: "更新失败",
+					message: "git pull 失败。",
+					detail: updateResult.status === "error" ? updateResult.error : "未知错误",
+					buttons: ["OK"],
+					defaultId: 0,
+					noLink: true
+				});
+			}
+			state.result = await checkForHarnessUpdate();
+		} finally {
+			state.updating = false;
+			refreshTray();
+		}
+	};
+	registration = runtime.registerTrayItem?.({
+		group: "status",
+		order: 5,
+		label,
+		invoke: () => {
+			manualCheck().catch(() => void 0);
+		},
+		submenu: () => [
+			{
+				label: () => "检查 Harness 更新",
+				invoke: () => {
+					manualCheck().catch(() => void 0);
+				}
+			},
+			{
+				label: () => "一键更新 Harness…",
+				invoke: () => {
+					performUpdate().catch(() => void 0);
+				}
+			}
+		]
+	});
+	harnessMonitorRegistration = { registration, state, manualCheck, performUpdate };
+	setTimeout(() => {
+		manualCheck().finally(() => {
+			const pollTimer = setInterval(() => {
+				manualCheck().catch(() => void 0);
+			}, 30 * 60 * 1000);
+			pollTimer.unref?.();
+		});
+	}, 10000);
+	return harnessMonitorRegistration;
+}
+function stopHarnessUpdateMonitor() {
+	harnessMonitorRegistration?.registration?.dispose?.();
+	harnessMonitorRegistration = void 0;
+}
+//#endregion
