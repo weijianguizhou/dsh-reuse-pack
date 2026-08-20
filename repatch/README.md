@@ -9,8 +9,10 @@
 更新 DSH Desktop 后运行一次即可恢复：
 
 ```
-node "D:\CONDAT~1\opencode\dsh_desktop_lib_backup\repatch.cjs"
+node repatch.cjs
 ```
+
+默认目标为 `D:\DSH\desktop\DSH Desktop\resources\app.asar.unpacked\lib\main.js`，也可通过参数指定其他路径。
 
 会检测目标 `main.js`：
 
@@ -27,14 +29,11 @@ node "D:\CONDAT~1\opencode\dsh_desktop_lib_backup\repatch.cjs"
 | `repatch.cjs` | 重打补丁脚本（入口） |
 | `region_splash.txt` | 开机 splash 代码块（浅色主题 + DSH 图标 + 跟随主窗口尺寸/主题） |
 | `region_harness.txt` | Harness 更新检查 + 一键更新代码块 |
-| `main.js.bak` | 本次改动前的原始 main.js（干净版） |
-| `main.js.patched-light-icon` | 已打补丁的最新版 main.js（浅色主题 + DSH 图标），可手动覆盖回去 |
-| `electron-runtime-BHAFNKpS.js.bak` | 原始 electron-runtime（本工具未修改它，仅存档） |
 
 ## 指定其他路径
 
 ```
-node "D:\CONDAT~1\opencode\dsh_desktop_lib_backup\repatch.cjs" "其他\main.js"
+node repatch.cjs "其他\main.js"
 ```
 
 ## 原理
@@ -50,5 +49,5 @@ node "D:\CONDAT~1\opencode\dsh_desktop_lib_backup\repatch.cjs" "其他\main.js"
 
 ## 注意
 
-- 仓库目录默认 `D:\Program Files\DSH\deepseek-harness`，可用环境变量 `DSH_HARNESS_DIR` 覆盖。
+- 仓库目录默认 `D:\DSH\harness`，可用环境变量 `DSH_HARNESS_DIR` 覆盖。
 - 一键更新使用 `git pull --ff-only`，只做快进合并，不会丢弃本地提交。

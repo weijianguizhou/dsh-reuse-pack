@@ -12,7 +12,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
-const DEFAULT_TARGET = "D:\\Program Files\\DSH_Desktop\\DSH Desktop\\resources\\app.asar.unpacked\\lib\\main.js";
+const DEFAULT_TARGET = "D:\\DSH\\desktop\\DSH Desktop\\resources\\app.asar.unpacked\\lib\\main.js";
 
 const target = process.argv[2] || DEFAULT_TARGET;
 const here = __dirname;

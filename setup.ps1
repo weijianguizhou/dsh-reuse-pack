@@ -125,6 +125,7 @@ $repatch = Join-Path $root "repatch\repatch.cjs"
 if (-not (Test-Path $repatch)) { Write-Warn "缺少 repatch.cjs，跳过补丁" }
 else {
     $desktopPaths = @(
+        "D:\DSH\desktop\DSH Desktop\resources\app.asar.unpacked\lib\main.js",
         "D:\Program Files\DSH_Desktop\DSH Desktop\resources\app.asar.unpacked\lib\main.js",
         "$env:ProgramFiles\DSH_Desktop\DSH Desktop\resources\app.asar.unpacked\lib\main.js",
         "${env:ProgramFiles(x86)}\DSH_Desktop\DSH Desktop\resources\app.asar.unpacked\lib\main.js"

@@ -25,10 +25,20 @@ powershell -ExecutionPolicy Bypass -File setup.ps1
 ```
 
 脚本会自动：
-1. 设置 `DSH_HOME` 用户环境变量（默认 `%USERPROFILE%\.dsh`）
+1. 设置 `DSH_HOME` 用户环境变量（默认 `D:\DSH\home`，可按需改）
 2. 创建 `profiles\desktop` profile 并复制配置
 3. 安装 4 个本地自定义插件 + 全部第三方依赖
 4. 给 DSH Desktop 重打补丁（若已安装）
+
+本机推荐目录布局（一键复用包的来源环境）：
+
+```
+D:\DSH\
+├── harness\    Harness 源码仓库（更新监控目标）
+├── desktop\    DSH Desktop 安装（含补丁）
+├── home\       DSH_Home 数据（= $DSH_HOME）
+└── plugins\    4 个自定义插件源码
+```
 
 ## 完成后手动步骤
 
@@ -56,7 +66,7 @@ powershell -ExecutionPolicy Bypass -File setup.ps1
 DSH Desktop 升级后会覆盖补丁，重新运行一次 `repatch\repatch.cjs` 即可：
 
 ```powershell
-node repatch\repatch.cjs "C:\Program Files\DSH_Desktop\DSH Desktop\resources\app.asar.unpacked\lib\main.js"
+node repatch\repatch.cjs "D:\DSH\desktop\DSH Desktop\resources\app.asar.unpacked\lib\main.js"
 ```
 
 详见 `repatch\README.md`。

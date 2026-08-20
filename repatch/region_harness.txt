@@ -1,6 +1,6 @@
 //#region src/harness-updates.ts
 /** Poll the DeepSeek Harness git checkout for updates and support one-click updates. */
-const HARNESS_DEFAULT_DIR = join("D:", "Program Files", "DSH", "deepseek-harness");
+const HARNESS_DEFAULT_DIR = join("D:", "DSH", "harness");
 const HARNESS_GIT_MAX_BUFFER = 4 * 1024 * 1024;
 /** Run one git command in a directory and resolve trimmed output on success. */
 function runGitCommand(dir, args, timeoutMs = 60000) {
@@ -175,7 +175,7 @@ function startHarnessUpdateMonitor(runtime) {
 				type: "warning",
 				title: "无法更新 Harness",
 				message: "未找到 DeepSeek Harness 源码仓库。",
-				detail: "请确认 D:\\Program Files\\DSH\\deepseek-harness 存在且是 git 仓库。",
+				detail: "请确认 D:\\DSH\\harness 存在且是 git 仓库。",
 				buttons: ["OK"],
 				defaultId: 0,
 				noLink: true
